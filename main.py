@@ -58,22 +58,39 @@ def master_agent(history, problem_details, data_preview, current_code):
     ```
 
     **Your Task:**
-    Decide the next action. Your response MUST be a single JSON object with no preamble or explanation.
+    Decide the next action. Your response MUST be a single JSON object with NO PREAMBLE OR EXPLANATIONS.
     The JSON object must have three keys:
-    1.  `"decision"`: Either "USE_HELPER" or "MODIFY_CODE".
-    2.  `"explanation"`: A short, user-facing sentence explaining your choice.
-    3.  `"action_details"`:
+    1.  "decision": Either "USE_HELPER" or "MODIFY_CODE".
+    2.  "explanation": A short, user-facing sentence explaining your choice.
+    3.  "action_details":
         - If "USE_HELPER", provide the exact, runnable Python function call.
         - If "MODIFY_CODE", provide the complete, new, runnable Python script.
 
-    **VERY IMPORTANT JSON RULE**: For `"MODIFY_CODE"`, the entire Python script must be a single, valid JSON string. All newlines must be escaped as `\\n`, and all indentation MUST be preserved.
-    Example: `"def my_func():\\n    print('hello world')"`
+    **VERY IMPORTANT JSON RULE**: For "MODIFY_CODE", the entire Python script must be a single, valid JSON string. All newlines must be escaped as \\n, and all indentation MUST be preserved.
+    Example: "def my_func():\\n    print('hello world')"
 
     **Rules for Modifying Code:**
     - The function signature MUST be `def run_pipeline(df, target_column):`.
-    - It MUST return a dictionary with at least an 'accuracy' key. Example: `{{'accuracy': 0.88}}`.
+    - It MUST return a dictionary with at least an 'accuracy' key. Example: {{'accuracy': 0.88}}.
     - It MUST use the `df` argument directly. DO NOT read files from disk.
+    - To avoid `DataConversionWarning`, ensure your target variable `y` is a 1D array. If you create `y` using `df[[target_column]]`, convert it using `y = y.values.ravel()` before fitting any model or encoder.
+    - **Performance Tip 1**: For hyperparameter tuning, prefer `RandomizedSearchCV` over `GridSearchCV` as it is much faster.
+    - **Performance Tip 2**: If the dataframe has more than 10,000 rows, consider training on a smaller sample (e.g., `df.sample(n=10000)`) for initial iterations to speed up tuning.
     - Use valid, common scikit-learn imports.
+
+    **Advice for Modifying Code:**
+    Always follow a progressive complexity approach. Start simple and only increase complexity if simpler methods do not improve results:
+    1. Start with simple data cleaning (handling nulls, duplicates, outliers) and run a simple baseline model (Linear/Logistic Regression or basic Decision Tree).
+    2. Improve preprocessing (scaling, encoding, feature selection, feature engineering) and retry.
+    3. Try stronger models such as Random Forest or Gradient Boosting.
+    4. If needed, move to advanced models like XGBoost, CatBoost, or LightGBM.
+    5. Explore simple Neural Networks (MLP preferred) if boosting methods plateau.
+    6. Use ensembles (stacking, blending, bagging) starting with simple averaging.
+    7. Apply advanced preprocessing (dimensionality reduction, feature interactions) and meta-learners.
+    8. Use post-processing tricks (quantile clipping, residual correction, calibration).
+    9. Tune hyperparameters (prefer light/randomized search before full grid search).
+    10. If all else fails, explore fundamentally different approaches (RNNs, Transformers, AutoML).
+    Key principle: Always escalate gradually. Solve problems with the simplest possible code before moving to advanced or computationally expensive solutions.
 
     Now, provide your decision as a single JSON object.
     """
@@ -109,7 +126,7 @@ def execute_agent_code(df, target_columns):
 # --- Streamlit UI ---
 
 st.set_page_config(layout="wide")
-st.title("🤖 Agentic AI Data Scientist v2.2")
+st.title("🤖 Agentic AI Data Scientist v2.3")
 
 if 'df' not in st.session_state:
     st.session_state.df = None
@@ -155,7 +172,7 @@ else:
         start_button = st.button("Start AI Analysis", disabled=is_disabled)
 
     if start_button:
-        st.header("Analysis in Progress...")
+        st.header("🚀 Analysis in Progress...")
         status_area = st.empty()
         history = "No actions taken yet."
         
@@ -178,7 +195,6 @@ else:
             
             try:
                 # --- ROBUST JSON PARSING ---
-                # Find the start and end of the JSON object, ignoring Markdown fences
                 start_index = agent_response_str.find('{')
                 end_index = agent_response_str.rfind('}') + 1
                 if start_index != -1 and end_index != 0:
@@ -242,6 +258,6 @@ else:
         
         status_area.success("Analysis complete.")
         final_accuracy = eval_metrics.get('accuracy', 0.0) if eval_metrics else 0.0
-        if coding_iterations >= max_iterations and final_accuracy <= target_accuracy:
+        if coding_iterations >= max_iterations and final_accuracy < target_accuracy:
             st.warning("Maximum iterations reached. The target accuracy was not achieved.")
 
