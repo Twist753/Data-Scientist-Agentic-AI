@@ -1,0 +1,10 @@
+numpy
+pandas
+streamlit
+matplotlib
+seaborn
+scikit-learn
+fpdf
+langchain
+langchain-groq
+python-dotenv
